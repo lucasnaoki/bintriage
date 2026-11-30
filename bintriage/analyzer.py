@@ -21,6 +21,7 @@ from .models import (
 from .pe_parser import parse_pe
 from .yara_engine import get_default_ruleset_path, run_yara_rules
 
+
 def _detect_format(data: bytes) -> str:
     if len(data) >= 4 and data[:4] == b"\x7fELF":
         return "ELF"

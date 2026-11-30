@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .models import TriageReport
 
+
 def report_to_json(report: TriageReport, indent: int = 2) -> str:
     """Serialize a TriageReport to formatted JSON."""
     return json.dumps(report.to_dict(), indent=indent)

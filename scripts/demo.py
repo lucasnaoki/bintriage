@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
 from bintriage.cli import main as cli_main  # noqa: E402
 from tests.test_bintriage import build_synthetic_pe  # noqa: E402
 
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run bintriage on a safe synthetic packed PE sample.")
     parser.add_argument("--out-dir", default="output", help="Directory for generated sample and reports.")

@@ -17,6 +17,7 @@ from bintriage.ioc_extractor import extract_iocs
 from bintriage.reporter import render_html_report, report_to_json
 from bintriage.yara_engine import run_yara_rules
 
+
 def build_synthetic_pe(packed_suspicious: bool = True) -> bytes:
     """Build a valid minimal PE32+ (x86_64) binary in memory for safe static testing."""
     dos = bytearray(0x80)
