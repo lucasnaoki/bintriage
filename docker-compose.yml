@@ -1,0 +1,6 @@
+services:
+  bintriage-demo:
+    build: .
+    volumes:
+      - ./output:/app/output
+    entrypoint: ["python3", "scripts/demo.py", "--out-dir", "/app/output"]
