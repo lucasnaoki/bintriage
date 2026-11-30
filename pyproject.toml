@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bintriage"
+version = "1.0.0"
+description = "Zero-dependency static binary triage CLI for Windows PE and Linux ELF files."
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+dependencies = []
+
+[project.optional-dependencies]
+yara = ["yara-python>=4.3.0"]
+rich = ["rich>=13.0.0"]
+
+[project.scripts]
+bintriage = "bintriage.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["bintriage*"]
