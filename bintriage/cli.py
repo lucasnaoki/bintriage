@@ -5,12 +5,10 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
-from typing import List, Optional
 
 from . import __version__
 from .analyzer import analyze_binary
 from .reporter import print_console_summary, report_to_json, write_html_report, write_json_report
-
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -72,8 +70,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     return parser
 
-
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
@@ -107,7 +104,6 @@ def main(argv: Optional[List[str]] = None) -> int:
         print_console_summary(report)
 
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

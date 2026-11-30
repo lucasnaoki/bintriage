@@ -1,7 +1,7 @@
 # bintriage — Static Binary Triage CLI
 
-[![CI](https://github.com/<your-username>/bintriage/actions/workflows/ci.yml/badge.svg)](https://github.com/<your-username>/bintriage/actions/workflows/ci.yml)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
+[![CI](https://github.com/lucasnaoki/bintriage/actions/workflows/ci.yml/badge.svg)](https://github.com/lucasnaoki/bintriage/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 ## Security Problem Solved

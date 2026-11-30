@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime
 import hashlib
 import struct
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 from .entropy import evaluate_section_packing, shannon_entropy
 from .models import ImportEntry, SectionInfo
@@ -38,7 +38,6 @@ IMAGE_SCN_MEM_EXECUTE = 0x20000000
 IMAGE_SCN_MEM_READ = 0x40000000
 IMAGE_SCN_MEM_WRITE = 0x80000000
 
-
 def _read_cstring(data: bytes, offset: int, max_len: int = 256) -> str:
     if offset < 0 or offset >= len(data):
         return ""
@@ -47,8 +46,7 @@ def _read_cstring(data: bytes, offset: int, max_len: int = 256) -> str:
         end = min(len(data), offset + max_len)
     return data[offset:end].decode("ascii", errors="replace")
 
-
-def _rva_to_offset(rva: int, sections_raw: List[Dict[str, int]]) -> Optional[int]:
+def _rva_to_offset(rva: int, sections_raw: list[dict[str, int]]) -> int | None:
     if rva == 0:
         return None
     for sec in sections_raw:
@@ -61,12 +59,11 @@ def _rva_to_offset(rva: int, sections_raw: List[Dict[str, int]]) -> Optional[int
             return None
     return None
 
-
-def _compute_imphash(imports: List[ImportEntry]) -> Optional[str]:
+def _compute_imphash(imports: list[ImportEntry]) -> str | None:
     """Compute Mandiant-compatible PE imphash from imported DLLs and functions."""
     if not imports:
         return None
-    impstrs: List[str] = []
+    impstrs: list[str] = []
     exts = (".ocx", ".sys", ".dll")
     for entry in imports:
         dll = entry.library.lower()
@@ -81,19 +78,18 @@ def _compute_imphash(imports: List[ImportEntry]) -> Optional[str]:
         return None
     return hashlib.md5(",".join(impstrs).encode("ascii", errors="ignore")).hexdigest()
 
-
 def parse_pe(
     data: bytes, entropy_threshold: float = 7.0
-) -> Tuple[Dict[str, Any], List[SectionInfo], List[ImportEntry], List[str], List[str]]:
+) -> tuple[dict[str, Any], list[SectionInfo], list[ImportEntry], list[str], list[str]]:
     """Parse a Windows PE32/PE32+ binary from raw bytes.
 
     Returns (meta_updates, sections, imports, exports, warnings).
     """
-    warnings: List[str] = []
-    meta: Dict[str, Any] = {}
-    sections: List[SectionInfo] = []
-    imports: List[ImportEntry] = []
-    exports: List[str] = []
+    warnings: list[str] = []
+    meta: dict[str, Any] = {}
+    sections: list[SectionInfo] = []
+    imports: list[ImportEntry] = []
+    exports: list[str] = []
 
     if len(data) < 64 or data[:2] != b"MZ":
         warnings.append("File does not start with valid MZ DOS header.")
@@ -131,7 +127,7 @@ def parse_pe(
 
     opt_off = coff_off + 20
     is_pe32_plus = False
-    data_dirs: List[Tuple[int, int]] = []
+    data_dirs: list[tuple[int, int]] = []
 
     if opt_hdr_size >= 24 and opt_off + opt_hdr_size <= len(data):
         magic = struct.unpack_from("<H", data, opt_off)[0]
@@ -179,7 +175,7 @@ def parse_pe(
         warnings.append("Optional header missing or truncated.")
 
     sec_table_off = opt_off + opt_hdr_size
-    sections_raw: List[Dict[str, int]] = []
+    sections_raw: list[dict[str, int]] = []
     max_raw_end = 0
 
     for i in range(min(num_sections, 96)):
@@ -224,8 +220,7 @@ def parse_pe(
             )
         )
         sections_raw.append({"va": va, "vsize": vsize, "rsize": rsize, "roff": roff})
-        if roff + rsize > max_raw_end:
-            max_raw_end = roff + rsize
+        max_raw_end = max(max_raw_end, roff + rsize)
 
     if max_raw_end > 0 and len(data) > max_raw_end:
         meta["overlay_size"] = len(data) - max_raw_end
@@ -257,7 +252,7 @@ def parse_pe(
 
                 thunk_rva = orig_first_thunk if orig_first_thunk != 0 else first_thunk
                 thunk_off = _rva_to_offset(thunk_rva, sections_raw)
-                funcs: List[str] = []
+                funcs: list[str] = []
 
                 if thunk_off is not None:
                     cur = thunk_off

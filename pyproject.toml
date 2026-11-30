@@ -7,8 +7,8 @@ name = "bintriage"
 version = "1.0.0"
 description = "Zero-dependency static binary triage CLI for Windows PE and Linux ELF files."
 readme = "README.md"
-requires-python = ">=3.9"
-license = {text = "MIT"}
+requires-python = ">=3.10"
+license = "MIT"
 dependencies = []
 
 [project.optional-dependencies]
@@ -20,3 +20,11 @@ bintriage = "bintriage.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["bintriage*"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+ignore = ["E501"]

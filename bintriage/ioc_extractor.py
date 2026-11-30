@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import ipaddress
 import re
-from typing import Dict, List, Set
 
 from .models import IOCReport
 
@@ -32,24 +31,23 @@ EXCLUDED_EXTENSIONS = (
 )
 
 SUSPICIOUS_PATTERNS = [
-    ("PowerShell Encoded/Hidden", re.compile(r"powershell(?:\.exe)?\s+.*(?:-enc|-encodedcommand|-w\s+hidden|-nop)", re.I)),
-    ("Command Shell", re.compile(r"(?:cmd\.exe\s*/c|/bin/(?:ba)?sh\s+-c|/bin/sh\b)", re.I)),
-    ("Windows Registry Run Key", re.compile(r"(?:Software\\Microsoft\\Windows\\CurrentVersion\\Run|HKLM\\|HKCU\\)", re.I)),
-    ("Shadow Copy Deletion", re.compile(r"(?:vssadmin\s+delete\s+shadows|wmic\s+shadowcopy\s+delete)", re.I)),
-    ("Debugger/VM Artifact", re.compile(r"(?:VBOX|VMWARE|QEMU|Sandboxie|SbieDll\.dll|dbghelp\.dll)", re.I)),
-    ("Reverse Shell / Socket Cmd", re.compile(r"(?:/dev/tcp/|nc\s+-e|bash\s+-i\s+>&)", re.I)),
-    ("Cron / Systemd Persistence", re.compile(r"(?:/etc/crontab|/etc/systemd/system/|/etc/rc\.local)", re.I)),
-    ("Credential File Reference", re.compile(r"(?:/etc/shadow|/etc/passwd|Login Data|lsass\.exe|SAM\\Domains)", re.I)),
+    ("PowerShell Encoded/Hidden", re.compile(r"powershell(?:\.exe)?\s+.*(?:-enc|-encodedcommand|-w\s+hidden|-nop)", re.IGNORECASE)),
+    ("Command Shell", re.compile(r"(?:cmd\.exe\s*/c|/bin/(?:ba)?sh\s+-c|/bin/sh\b)", re.IGNORECASE)),
+    ("Windows Registry Run Key", re.compile(r"(?:Software\\Microsoft\\Windows\\CurrentVersion\\Run|HKLM\\|HKCU\\)", re.IGNORECASE)),
+    ("Shadow Copy Deletion", re.compile(r"(?:vssadmin\s+delete\s+shadows|wmic\s+shadowcopy\s+delete)", re.IGNORECASE)),
+    ("Debugger/VM Artifact", re.compile(r"(?:VBOX|VMWARE|QEMU|Sandboxie|SbieDll\.dll|dbghelp\.dll)", re.IGNORECASE)),
+    ("Reverse Shell / Socket Cmd", re.compile(r"(?:/dev/tcp/|nc\s+-e|bash\s+-i\s+>&)", re.IGNORECASE)),
+    ("Cron / Systemd Persistence", re.compile(r"(?:/etc/crontab|/etc/systemd/system/|/etc/rc\.local)", re.IGNORECASE)),
+    ("Credential File Reference", re.compile(r"(?:/etc/shadow|/etc/passwd|Login Data|lsass\.exe|SAM\\Domains)", re.IGNORECASE)),
 ]
 
-
-def extract_strings(data: bytes, min_length: int = 5) -> List[str]:
+def extract_strings(data: bytes, min_length: int = 5) -> list[str]:
     """Extract printable ASCII and UTF-16LE strings from raw binary bytes."""
     ascii_re = re.compile(rb"[\x20-\x7e]{%d,}" % min_length)
     utf16_re = re.compile(rb"(?:[\x20-\x7e]\x00){%d,}" % min_length)
 
-    results: List[str] = []
-    seen: Set[str] = set()
+    results: list[str] = []
+    seen: set[str] = set()
 
     for m in ascii_re.finditer(data):
         s = m.group().decode("ascii", errors="ignore")
@@ -65,18 +63,17 @@ def extract_strings(data: bytes, min_length: int = 5) -> List[str]:
 
     return results
 
-
 def extract_iocs(data: bytes, min_string_len: int = 5) -> IOCReport:
     """Extract URLs, IPv4/IPv6 addresses, domains, and suspicious strings."""
     strings = extract_strings(data, min_length=min_string_len)
 
-    urls: Set[str] = set()
-    public_ips: Set[str] = set()
-    private_ips: Set[str] = set()
-    ipv6s: Set[str] = set()
-    domains: Set[str] = set()
-    suspicious: List[Dict[str, str]] = []
-    seen_susp: Set[str] = set()
+    urls: set[str] = set()
+    public_ips: set[str] = set()
+    private_ips: set[str] = set()
+    ipv6s: set[str] = set()
+    domains: set[str] = set()
+    suspicious: list[dict[str, str]] = []
+    seen_susp: set[str] = set()
 
     for s in strings:
         for u in URL_RE.findall(s):

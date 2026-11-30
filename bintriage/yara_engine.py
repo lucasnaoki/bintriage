@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import struct
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 from .models import YaraMatch, YaraStringMatch
 
@@ -14,10 +14,9 @@ try:
 except ImportError:
     _native_yara = None
 
-
 def _strip_comments(source: str) -> str:
     """Remove C-style /* ... */ and // ... comments while preserving quoted strings."""
-    out: List[str] = []
+    out: list[str] = []
     i = 0
     n = len(source)
     in_str = False
@@ -58,11 +57,10 @@ def _strip_comments(source: str) -> str:
                 i += 1
     return "".join(out)
 
-
 def _hex_pattern_to_regex(hex_body: str) -> bytes:
     """Convert YARA hex string body like '4D 5A ?? [2-4] 50 45' to bytes regex."""
     tokens = hex_body.strip().split()
-    parts: List[bytes] = []
+    parts: list[bytes] = []
     for tok in tokens:
         if tok == "??":
             parts.append(b".")
@@ -93,19 +91,18 @@ def _hex_pattern_to_regex(hex_body: str) -> bytes:
                         parts.append(re.escape(bytes([int(pair, 16)])))
     return b"".join(parts)
 
-
-def _compile_yara_string_def(line: str) -> Optional[Tuple[str, List[re.Pattern[bytes]]]]:
+def _compile_yara_string_def(line: str) -> tuple[str, list[re.Pattern[bytes]]] | None:
     """Parse a single YARA string definition line into (identifier, [compiled byte regexes])."""
     m = re.match(r"^\s*(\$[A-Za-z0-9_]+)\s*=\s*(.+)$", line.strip())
     if not m:
         return None
     ident, rhs = m.group(1), m.group(2).strip()
-    patterns: List[re.Pattern[bytes]] = []
+    patterns: list[re.Pattern[bytes]] = []
 
     if rhs.startswith('"'):
         # Extract quoted string handling escapes
         i = 1
-        chars: List[str] = []
+        chars: list[str] = []
         while i < len(rhs):
             if rhs[i] == "\\" and i + 1 < len(rhs):
                 nxt = rhs[i + 1]
@@ -161,11 +158,10 @@ def _compile_yara_string_def(line: str) -> Optional[Tuple[str, List[re.Pattern[b
 
     return (ident, patterns) if patterns else None
 
-
-def _parse_rules_text(source: str, namespace: str) -> List[Dict[str, Any]]:
+def _parse_rules_text(source: str, namespace: str) -> list[dict[str, Any]]:
     """Parse YARA rule definitions from text into structured rule dicts."""
     cleaned = _strip_comments(source)
-    rules: List[Dict[str, Any]] = []
+    rules: list[dict[str, Any]] = []
 
     rule_hdr_re = re.compile(
         r"\b(?:private\s+|global\s+)*rule\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?::\s*([^{]+))?\{"
@@ -206,13 +202,13 @@ def _parse_rules_text(source: str, namespace: str) -> List[Dict[str, Any]]:
         # Split sections: meta:, strings:, condition:
         sec_re = re.compile(r"\b(meta|strings|condition)\s*:")
         sec_matches = list(sec_re.finditer(body))
-        sections: Dict[str, str] = {}
+        sections: dict[str, str] = {}
         for idx, sm in enumerate(sec_matches):
             start = sm.end()
             end = sec_matches[idx + 1].start() if idx + 1 < len(sec_matches) else len(body)
             sections[sm.group(1)] = body[start:end].strip()
 
-        meta: Dict[str, Any] = {}
+        meta: dict[str, Any] = {}
         if "meta" in sections:
             for line in sections["meta"].splitlines():
                 mm = re.match(r"^\s*([A-Za-z0-9_]+)\s*=\s*(.+?)\s*$", line)
@@ -228,7 +224,7 @@ def _parse_rules_text(source: str, namespace: str) -> List[Dict[str, Any]]:
                         except ValueError:
                             meta[k] = v
 
-        string_defs: Dict[str, List[re.Pattern[bytes]]] = {}
+        string_defs: dict[str, list[re.Pattern[bytes]]] = {}
         if "strings" in sections:
             for line in sections["strings"].splitlines():
                 parsed = _compile_yara_string_def(line)
@@ -248,11 +244,10 @@ def _parse_rules_text(source: str, namespace: str) -> List[Dict[str, Any]]:
         )
     return rules
 
-
 def _eval_condition(
     condition: str,
-    hits: Dict[str, List[Tuple[int, bytes]]],
-    all_ids: List[str],
+    hits: dict[str, list[tuple[int, bytes]]],
+    all_ids: list[str],
     data: bytes,
 ) -> bool:
     """Safely evaluate common YARA condition expressions."""
@@ -268,16 +263,16 @@ def _eval_condition(
             return struct.unpack_from("<I", data, offset)[0]
         return 0
 
-    def _matched_count(ids: List[str]) -> int:
+    def _matched_count(ids: list[str]) -> int:
         return sum(1 for sid in ids if hits.get(sid))
 
-    def _resolve_set(set_spec: str) -> List[str]:
+    def _resolve_set(set_spec: str) -> list[str]:
         spec = set_spec.strip()
         if spec == "them":
             return all_ids
         if spec.startswith("(") and spec.endswith(")"):
             items = [x.strip() for x in spec[1:-1].split(",")]
-            resolved: List[str] = []
+            resolved: list[str] = []
             for it in items:
                 if it.endswith("*"):
                     pref = it[:-1]
@@ -319,11 +314,11 @@ def _eval_condition(
     # Normalize YARA filesize units (e.g., 500KB, 10MB)
     expr = re.sub(r"\b(\d+)KB\b", lambda m: str(int(m.group(1)) * 1024), expr)
     expr = re.sub(r"\b(\d+)MB\b", lambda m: str(int(m.group(1)) * 1024 * 1024), expr)
-    expr = re.sub(r"\btrue\b", "True", expr, flags=re.I)
-    expr = re.sub(r"\bfalse\b", "False", expr, flags=re.I)
+    expr = re.sub(r"\btrue\b", "True", expr, flags=re.IGNORECASE)
+    expr = re.sub(r"\bfalse\b", "False", expr, flags=re.IGNORECASE)
 
-    safe_globals: Dict[str, Any] = {"__builtins__": {}}
-    safe_locals: Dict[str, Any] = {
+    safe_globals: dict[str, Any] = {"__builtins__": {}}
+    safe_locals: dict[str, Any] = {
         "filesize": len(data),
         "uint16": _uint16,
         "uint32": _uint32,
@@ -331,13 +326,12 @@ def _eval_condition(
         "False": False,
     }
     try:
-        return bool(eval(expr, safe_globals, safe_locals))  # noqa: S307
+        return bool(eval(expr, safe_globals, safe_locals))
     except Exception:
         return False
 
-
-def _collect_rule_files(rule_paths: List[str]) -> List[Path]:
-    files: List[Path] = []
+def _collect_rule_files(rule_paths: list[str]) -> list[Path]:
+    files: list[Path] = []
     for raw in rule_paths:
         p = Path(raw)
         if p.is_file():
@@ -348,14 +342,13 @@ def _collect_rule_files(rule_paths: List[str]) -> List[Path]:
                     files.append(child)
     return files
 
-
-def run_yara_rules(data: bytes, rule_paths: List[str]) -> Tuple[List[YaraMatch], List[str]]:
+def run_yara_rules(data: bytes, rule_paths: list[str]) -> tuple[list[YaraMatch], list[str]]:
     """Run YARA rules against raw binary bytes.
 
     Uses native yara-python when installed; falls back to built-in Python YARA engine.
     """
-    matches: List[YaraMatch] = []
-    warnings: List[str] = []
+    matches: list[YaraMatch] = []
+    warnings: list[str] = []
     rule_files = _collect_rule_files(rule_paths)
 
     if not rule_files:
@@ -366,7 +359,7 @@ def run_yara_rules(data: bytes, rule_paths: List[str]) -> Tuple[List[YaraMatch],
         try:
             compiled = _native_yara.compile(filepaths=filepaths)
             for ym in compiled.match(data=data):
-                str_matches: List[YaraStringMatch] = []
+                str_matches: list[YaraStringMatch] = []
                 for sm in getattr(ym, "strings", []):
                     ident = getattr(sm, "identifier", str(sm))
                     for inst in getattr(sm, "instances", []):
@@ -402,9 +395,9 @@ def run_yara_rules(data: bytes, rule_paths: List[str]) -> Tuple[List[YaraMatch],
 
         parsed_rules = _parse_rules_text(text, namespace=rf.stem)
         for rule in parsed_rules:
-            hits: Dict[str, List[Tuple[int, bytes]]] = {}
+            hits: dict[str, list[tuple[int, bytes]]] = {}
             for ident, regex_list in rule["strings"].items():
-                ident_hits: List[Tuple[int, bytes]] = []
+                ident_hits: list[tuple[int, bytes]] = []
                 for rgx in regex_list:
                     for m in rgx.finditer(data):
                         ident_hits.append((m.start(), m.group(0)))
@@ -439,8 +432,7 @@ def run_yara_rules(data: bytes, rule_paths: List[str]) -> Tuple[List[YaraMatch],
 
     return matches, warnings
 
-
-def get_default_ruleset_path() -> Optional[str]:
+def get_default_ruleset_path() -> str | None:
     """Locate the bundled default_triage.yar file relative to the package."""
     pkg_dir = Path(__file__).resolve().parent
     candidates = [

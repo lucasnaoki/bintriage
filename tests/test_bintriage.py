@@ -17,7 +17,6 @@ from bintriage.ioc_extractor import extract_iocs
 from bintriage.reporter import render_html_report, report_to_json
 from bintriage.yara_engine import run_yara_rules
 
-
 def build_synthetic_pe(packed_suspicious: bool = True) -> bytes:
     """Build a valid minimal PE32+ (x86_64) binary in memory for safe static testing."""
     dos = bytearray(0x80)
@@ -120,7 +119,6 @@ def build_synthetic_pe(packed_suspicious: bool = True) -> bytes:
     headers = bytes(dos) + pe_sig + coff + bytes(opt) + sh1 + sh2 + sh3
     headers = headers.ljust(sec1_off, b"\x00")
     return headers + sec1_data + bytes(idata) + rdata_raw
-
 
 class TestBinTriage(unittest.TestCase):
     def test_shannon_entropy_bounds(self) -> None:
@@ -263,7 +261,6 @@ class TestBinTriage(unittest.TestCase):
     def test_cli_missing_target_returns_nonzero(self) -> None:
         rc = cli_main(["/nonexistent/path/does_not_exist.bin", "-q"])
         self.assertEqual(rc, 2)
-
 
 if __name__ == "__main__":
     unittest.main()

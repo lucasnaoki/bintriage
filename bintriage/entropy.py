@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-from typing import List, Tuple
 
 KNOWN_PACKER_SECTIONS = {
     "upx0": "UPX packer section",
@@ -30,7 +29,6 @@ KNOWN_PACKER_SECTIONS = {
     ".rlpack": "RLPack section",
 }
 
-
 def shannon_entropy(data: bytes) -> float:
     """Compute Shannon entropy in bits per byte (range 0.0 to 8.0)."""
     if not data:
@@ -46,7 +44,6 @@ def shannon_entropy(data: bytes) -> float:
             entropy -= p * math.log2(p)
     return round(entropy, 4)
 
-
 def evaluate_section_packing(
     name: str,
     entropy: float,
@@ -54,9 +51,9 @@ def evaluate_section_packing(
     virtual_size: int,
     permissions: str,
     entropy_threshold: float = 7.0,
-) -> Tuple[bool, List[str]]:
+) -> tuple[bool, list[str]]:
     """Evaluate packing indicators for a single binary section."""
-    indicators: List[str] = []
+    indicators: list[str] = []
     clean_name = name.strip().lower()
 
     if clean_name in KNOWN_PACKER_SECTIONS:

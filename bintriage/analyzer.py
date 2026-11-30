@@ -5,7 +5,6 @@ from __future__ import annotations
 import datetime
 import hashlib
 from pathlib import Path
-from typing import List, Optional
 
 from .elf_parser import parse_elf
 from .entropy import shannon_entropy
@@ -22,7 +21,6 @@ from .models import (
 from .pe_parser import parse_pe
 from .yara_engine import get_default_ruleset_path, run_yara_rules
 
-
 def _detect_format(data: bytes) -> str:
     if len(data) >= 4 and data[:4] == b"\x7fELF":
         return "ELF"
@@ -30,17 +28,16 @@ def _detect_format(data: bytes) -> str:
         return "PE"
     return "UNKNOWN"
 
-
 def _compute_risk(
     metadata: FileMetadata,
-    sections: List[SectionInfo],
+    sections: list[SectionInfo],
     suspicious_imports,
     iocs,
     yara_matches,
 ) -> RiskAssessment:
     score = 0
-    reasons: List[RiskReason] = []
-    packing_reasons: List[str] = []
+    reasons: list[RiskReason] = []
+    packing_reasons: list[str] = []
 
     # 1. Packing & entropy heuristics
     high_ent_secs = [s for s in sections if s.is_high_entropy]
@@ -164,10 +161,9 @@ def _compute_risk(
         reasons=reasons,
     )
 
-
 def analyze_binary(
     filepath: str,
-    rule_paths: Optional[List[str]] = None,
+    rule_paths: list[str] | None = None,
     use_default_rules: bool = True,
     entropy_threshold: float = 7.0,
     min_string_len: int = 5,
@@ -188,10 +184,10 @@ def analyze_binary(
         overall_entropy=shannon_entropy(data),
     )
 
-    sections: List[SectionInfo] = []
-    imports: List[ImportEntry] = []
-    exports: List[str] = []
-    warnings: List[str] = []
+    sections: list[SectionInfo] = []
+    imports: list[ImportEntry] = []
+    exports: list[str] = []
+    warnings: list[str] = []
 
     if file_format == "PE":
         meta_upd, sections, imports, exports, parse_warn = parse_pe(data, entropy_threshold=entropy_threshold)
@@ -211,7 +207,7 @@ def analyze_binary(
     suspicious_imports = analyze_imports(imports)
     iocs = extract_iocs(data, min_string_len=min_string_len)
 
-    all_rules: List[str] = []
+    all_rules: list[str] = []
     if use_default_rules:
         default_rule = get_default_ruleset_path()
         if default_rule:

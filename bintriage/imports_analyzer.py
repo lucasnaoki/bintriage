@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
-
 from .models import ImportEntry, SuspiciousImportFinding
 
 # Mapping: lowercase function name -> (category, severity, MITRE ATT&CK, description)
-SUSPICIOUS_APIS: Dict[str, Tuple[str, str, str, str]] = {
+SUSPICIOUS_APIS: dict[str, tuple[str, str, str, str]] = {
     # Process Injection & Memory Manipulation (Windows)
     "virtualallocex": ("Process Injection", "CRITICAL", "T1055", "Allocates memory in a remote process address space."),
     "writeprocessmemory": ("Process Injection", "CRITICAL", "T1055", "Writes payload bytes into a remote process memory region."),
@@ -89,10 +87,9 @@ SUSPICIOUS_APIS: Dict[str, Tuple[str, str, str, str]] = {
 
 SEVERITY_ORDER = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
 
-
-def analyze_imports(imports: List[ImportEntry]) -> List[SuspiciousImportFinding]:
+def analyze_imports(imports: list[ImportEntry]) -> list[SuspiciousImportFinding]:
     """Match imported APIs against suspicious capability signatures."""
-    findings: List[SuspiciousImportFinding] = []
+    findings: list[SuspiciousImportFinding] = []
     seen = set()
 
     for entry in imports:

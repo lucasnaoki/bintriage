@@ -5,15 +5,12 @@ from __future__ import annotations
 import html
 import json
 from pathlib import Path
-from typing import List
 
 from .models import TriageReport
-
 
 def report_to_json(report: TriageReport, indent: int = 2) -> str:
     """Serialize a TriageReport to formatted JSON."""
     return json.dumps(report.to_dict(), indent=indent)
-
 
 def write_json_report(report: TriageReport, output_path: str) -> Path:
     dest = Path(output_path)
@@ -21,10 +18,8 @@ def write_json_report(report: TriageReport, output_path: str) -> Path:
     dest.write_text(report_to_json(report), encoding="utf-8")
     return dest
 
-
 def _esc(val: object) -> str:
     return html.escape(str(val) if val is not None else "")
-
 
 def _sev_badge(sev: str) -> str:
     s = sev.upper()
@@ -35,7 +30,6 @@ def _sev_badge(sev: str) -> str:
         "LOW": "badge-low",
     }.get(s, "badge-low")
     return f'<span class="badge {cls}">{_esc(s)}</span>'
-
 
 def render_html_report(report: TriageReport) -> str:
     """Render a self-contained, zero-CDN HTML triage report."""
@@ -71,7 +65,7 @@ def render_html_report(report: TriageReport) -> str:
 
     # Sections rows with visual entropy bar
     if report.sections:
-        sec_rows_list: List[str] = []
+        sec_rows_list: list[str] = []
         for s in report.sections:
             pct = min(100.0, max(0.0, (s.entropy / 8.0) * 100.0))
             bar_cls = "bar-crit" if s.entropy >= 7.5 else ("bar-high" if s.entropy >= 7.0 else "bar-ok")
@@ -117,7 +111,7 @@ def render_html_report(report: TriageReport) -> str:
 
     # YARA matches section
     if report.yara_matches:
-        yara_cards: List[str] = []
+        yara_cards: list[str] = []
         for ym in report.yara_matches:
             sev = str(ym.meta.get("severity", "HIGH"))
             desc = ym.meta.get("description", "Custom YARA rule match.")
@@ -141,7 +135,7 @@ def render_html_report(report: TriageReport) -> str:
         yara_html = "<p class='muted'>No YARA rules matched.</p>"
 
     # IOCs
-    def _ioc_list(items: List[str], empty_msg: str) -> str:
+    def _ioc_list(items: list[str], empty_msg: str) -> str:
         if not items:
             return f"<p class='muted'>{empty_msg}</p>"
         return "<ul class='ioc-list'>" + "".join(f"<li><code>{_esc(x)}</code></li>" for x in items[:50]) + "</ul>"
@@ -419,13 +413,11 @@ def render_html_report(report: TriageReport) -> str:
 </html>
 """
 
-
 def write_html_report(report: TriageReport, output_path: str) -> Path:
     dest = Path(output_path)
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(render_html_report(report), encoding="utf-8")
     return dest
-
 
 def print_console_summary(report: TriageReport) -> None:
     """Print a concise triage summary to stdout (uses rich if available)."""

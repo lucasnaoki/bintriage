@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import struct
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 from .entropy import evaluate_section_packing, shannon_entropy
 from .models import ImportEntry, SectionInfo
@@ -45,7 +45,6 @@ DT_FLAGS_1 = 0x6FFFFFFB
 DF_BIND_NOW = 0x8
 DF_1_NOW = 0x1
 
-
 def _read_cstring(data: bytes, offset: int, max_len: int = 256) -> str:
     if offset < 0 or offset >= len(data):
         return ""
@@ -54,19 +53,18 @@ def _read_cstring(data: bytes, offset: int, max_len: int = 256) -> str:
         end = min(len(data), offset + max_len)
     return data[offset:end].decode("utf-8", errors="replace")
 
-
 def parse_elf(
     data: bytes, entropy_threshold: float = 7.0
-) -> Tuple[Dict[str, Any], List[SectionInfo], List[ImportEntry], List[str], List[str]]:
+) -> tuple[dict[str, Any], list[SectionInfo], list[ImportEntry], list[str], list[str]]:
     """Parse a Linux ELF32/ELF64 binary from raw bytes.
 
     Returns (meta_updates, sections, imports, exports, warnings).
     """
-    warnings: List[str] = []
-    meta: Dict[str, Any] = {}
-    sections: List[SectionInfo] = []
-    imports: List[ImportEntry] = []
-    exports: List[str] = []
+    warnings: list[str] = []
+    meta: dict[str, Any] = {}
+    sections: list[SectionInfo] = []
+    imports: list[ImportEntry] = []
+    exports: list[str] = []
 
     if len(data) < 52 or data[:4] != b"\x7fELF":
         warnings.append("File does not start with valid ELF magic bytes.")
@@ -122,7 +120,7 @@ def parse_elf(
                 interpreter = _read_cstring(data, p_offset, p_filesz)
 
     # Parse Section Headers
-    shdrs: List[Dict[str, int]] = []
+    shdrs: list[dict[str, int]] = []
     if e_shoff and e_shnum and e_shentsize:
         for i in range(min(e_shnum, 256)):
             soff = e_shoff + i * e_shentsize
@@ -156,8 +154,8 @@ def parse_elf(
     if 0 <= e_shstrndx < len(shdrs):
         shstr_off = shdrs[e_shstrndx]["offset"]
 
-    needed_libs: List[str] = []
-    imported_funcs: List[str] = []
+    needed_libs: list[str] = []
+    imported_funcs: list[str] = []
     bind_now = False
     has_stack_canary = False
 
@@ -225,11 +223,11 @@ def parse_elf(
                     lib = _read_cstring(data, dynstr_off + d_val)
                     if lib:
                         needed_libs.append(lib)
-                elif d_tag == DT_BIND_NOW:
-                    bind_now = True
-                elif d_tag == DT_FLAGS and (d_val & DF_BIND_NOW):
-                    bind_now = True
-                elif d_tag == DT_FLAGS_1 and (d_val & DF_1_NOW):
+                elif (
+                    d_tag == DT_BIND_NOW
+                    or (d_tag == DT_FLAGS and (d_val & DF_BIND_NOW))
+                    or (d_tag == DT_FLAGS_1 and (d_val & DF_1_NOW))
+                ):
                     bind_now = True
 
         # Parse .dynsym for imported / exported symbols
